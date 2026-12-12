@@ -1,8 +1,28 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+val keystoreProperties = mutableMapOf<String, String>()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.readLines().forEach { rawLine ->
+        val line = rawLine.trim()
+        if (line.isNotEmpty() && !line.startsWith("#")) {
+            val idx = line.indexOf('=')
+            if (idx > 0) {
+                val key = line.substring(0, idx).trim()
+                val value = line.substring(idx + 1).trim()
+                keystoreProperties[key] = value
+            }
+        }
+    }
+}
+val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !keystoreProperties[it].isNullOrBlank() }
 
 android {
     namespace = "me.seta.vacset.qrwari"
@@ -16,10 +36,26 @@ android {
         applicationId = "me.seta.vacset.qrwari"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.0.1"
+        versionCode = 4
+        versionName = "2.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val rawStoreFile = keystoreProperties.getValue("storeFile")
+                    .removeSurrounding("\"")
+                    .removeSurrounding("'")
+                    .replace("\\\\", "\\")
+                val resolvedStoreFile = File(rawStoreFile)
+                storeFile = if (resolvedStoreFile.isAbsolute) resolvedStoreFile else rootProject.file(rawStoreFile)
+                storePassword = keystoreProperties.getValue("storePassword")
+                keyAlias = keystoreProperties.getValue("keyAlias")
+                keyPassword = keystoreProperties.getValue("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -29,6 +65,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
