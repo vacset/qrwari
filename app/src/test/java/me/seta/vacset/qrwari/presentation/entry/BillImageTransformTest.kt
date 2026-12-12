@@ -134,4 +134,82 @@ class BillImageTransformTest {
         assertEquals(1, clampPageIndex(1, 3))
         assertEquals(2, clampPageIndex(5, 3))
     }
+
+    @Test
+    fun `full-screen gesture ignores sub-slop single-finger jitter while zoomed so double-tap works`() {
+        val step = evaluateFullScreenGesture(
+            pressedCount = 1,
+            currentScale = 2f,
+            pastTouchSlop = false,
+            accumulatedPanX = 0f,
+            accumulatedPanY = 0f,
+            panDeltaX = 2f,
+            panDeltaY = -2f,
+            touchSlop = 16f
+        )
+        assertFalse(step.pastTouchSlop)
+        assertFalse(step.shouldTransformAndConsume)
+        assertEquals(2f, step.accumulatedPanX, 0.0001f)
+        assertEquals(-2f, step.accumulatedPanY, 0.0001f)
+    }
+
+    @Test
+    fun `full-screen gesture consumes single-finger pan while zoomed once past touch slop`() {
+        val first = evaluateFullScreenGesture(
+            pressedCount = 1,
+            currentScale = 2f,
+            pastTouchSlop = false,
+            accumulatedPanX = 0f,
+            accumulatedPanY = 0f,
+            panDeltaX = 10f,
+            panDeltaY = 0f,
+            touchSlop = 16f
+        )
+        assertFalse(first.shouldTransformAndConsume)
+
+        val second = evaluateFullScreenGesture(
+            pressedCount = 1,
+            currentScale = 2f,
+            pastTouchSlop = first.pastTouchSlop,
+            accumulatedPanX = first.accumulatedPanX,
+            accumulatedPanY = first.accumulatedPanY,
+            panDeltaX = 10f,
+            panDeltaY = 0f,
+            touchSlop = 16f
+        )
+        assertTrue(second.pastTouchSlop)
+        assertTrue(second.shouldTransformAndConsume)
+    }
+
+    @Test
+    fun `full-screen gesture leaves single-finger drag unconsumed at 1x for pager swipe`() {
+        val step = evaluateFullScreenGesture(
+            pressedCount = 1,
+            currentScale = 1f,
+            pastTouchSlop = false,
+            accumulatedPanX = 0f,
+            accumulatedPanY = 0f,
+            panDeltaX = 40f,
+            panDeltaY = 0f,
+            touchSlop = 16f
+        )
+        assertFalse(step.pastTouchSlop)
+        assertFalse(step.shouldTransformAndConsume)
+    }
+
+    @Test
+    fun `full-screen gesture consumes multi-touch pinch immediately at 1x`() {
+        val step = evaluateFullScreenGesture(
+            pressedCount = 2,
+            currentScale = 1f,
+            pastTouchSlop = false,
+            accumulatedPanX = 0f,
+            accumulatedPanY = 0f,
+            panDeltaX = 0f,
+            panDeltaY = 0f,
+            touchSlop = 16f
+        )
+        assertTrue(step.pastTouchSlop)
+        assertTrue(step.shouldTransformAndConsume)
+    }
 }

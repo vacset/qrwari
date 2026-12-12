@@ -121,19 +121,34 @@ fun FullScreenBillImageDialog(
                             )
                         }
                         .pointerInput(uriString, pageIndex) {
+                            val touchSlop = viewConfiguration.touchSlop
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false)
+                                var pastTouchSlop = false
+                                var accumulatedPanX = 0f
+                                var accumulatedPanY = 0f
                                 do {
                                     val event = awaitPointerEvent()
                                     val pressedCount = event.changes.count { it.pressed }
                                     val zoomChange = event.calculateZoom()
                                     val panChange = event.calculatePan()
-                                    val isPinching = pressedCount > 1
-                                    val isPanningZoomed = transform.scale > 1f
-                                    if (isPinching || isPanningZoomed) {
+                                    val step = evaluateFullScreenGesture(
+                                        pressedCount = pressedCount,
+                                        currentScale = transform.scale,
+                                        pastTouchSlop = pastTouchSlop,
+                                        accumulatedPanX = accumulatedPanX,
+                                        accumulatedPanY = accumulatedPanY,
+                                        panDeltaX = panChange.x,
+                                        panDeltaY = panChange.y,
+                                        touchSlop = touchSlop
+                                    )
+                                    pastTouchSlop = step.pastTouchSlop
+                                    accumulatedPanX = step.accumulatedPanX
+                                    accumulatedPanY = step.accumulatedPanY
+                                    if (step.shouldTransformAndConsume) {
                                         transform = applyImageTransform(
                                             current = transform,
-                                            zoomChange = if (isPinching) zoomChange else 1f,
+                                            zoomChange = if (pressedCount > 1) zoomChange else 1f,
                                             panX = panChange.x,
                                             panY = panChange.y,
                                             containerWidth = containerSize.width.toFloat(),

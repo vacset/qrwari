@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,7 @@ fun BillImagePager(
 ) {
     val pagerState = rememberPagerState(pageCount = { imageUris.size })
     val scope = rememberCoroutineScope()
-    var fullScreenStartPage by remember { mutableStateOf<Int?>(null) }
+    var fullScreenStartPage by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(imageUris.size) {
         if (imageUris.isEmpty()) {
@@ -125,38 +126,6 @@ fun BillImagePager(
             }
         }
 
-        // Compact top-right pill: page count (when 2+ images) + expand affordance
-        if (imageUris.isNotEmpty()) {
-            val badgeText = formatBillPageBadge(pagerState.currentPage, pagerState.pageCount)
-            Surface(
-                onClick = { fullScreenStartPage = pagerState.currentPage },
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.55f),
-                contentColor = Color.White,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (badgeText != null) {
-                        Text(
-                            text = badgeText,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.OpenInFull,
-                        contentDescription = "Open full screen",
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-        }
-
         // Previous Button
         if (pagerState.pageCount > 1 && pagerState.currentPage > 0) {
             IconButton(
@@ -196,6 +165,39 @@ fun BillImagePager(
                     contentDescription = "Next image",
                     tint = Color.White
                 )
+            }
+        }
+
+        // Compact top-right pill: page count (when 2+ images) + expand affordance
+        // Declared after arrows so it stays on top in z-order and hit-testing on compact heights.
+        if (imageUris.isNotEmpty()) {
+            val badgeText = formatBillPageBadge(pagerState.currentPage, pagerState.pageCount)
+            Surface(
+                onClick = { fullScreenStartPage = pagerState.currentPage },
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.55f),
+                contentColor = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (badgeText != null) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.OpenInFull,
+                        contentDescription = "Open full screen",
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
             }
         }
     }

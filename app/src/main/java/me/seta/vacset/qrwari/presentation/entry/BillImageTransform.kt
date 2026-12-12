@@ -1,5 +1,7 @@
 package me.seta.vacset.qrwari.presentation.entry
 
+import kotlin.math.hypot
+
 data class ImageTransformState(
     val scale: Float = 1f,
     val offsetX: Float = 0f,
@@ -58,4 +60,50 @@ fun shouldOpenFullScreenOnImageTap(scale: Float): Boolean = scale <= 1f
 fun clampPageIndex(index: Int, pageCount: Int): Int {
     if (pageCount <= 0) return 0
     return index.coerceIn(0, pageCount - 1)
+}
+
+data class FullScreenGestureStep(
+    val pastTouchSlop: Boolean,
+    val accumulatedPanX: Float,
+    val accumulatedPanY: Float,
+    val shouldTransformAndConsume: Boolean
+)
+
+fun evaluateFullScreenGesture(
+    pressedCount: Int,
+    currentScale: Float,
+    pastTouchSlop: Boolean,
+    accumulatedPanX: Float,
+    accumulatedPanY: Float,
+    panDeltaX: Float,
+    panDeltaY: Float,
+    touchSlop: Float
+): FullScreenGestureStep {
+    if (pressedCount > 1) {
+        return FullScreenGestureStep(
+            pastTouchSlop = true,
+            accumulatedPanX = accumulatedPanX + panDeltaX,
+            accumulatedPanY = accumulatedPanY + panDeltaY,
+            shouldTransformAndConsume = true
+        )
+    }
+
+    if (currentScale > 1f) {
+        val nextAccX = accumulatedPanX + panDeltaX
+        val nextAccY = accumulatedPanY + panDeltaY
+        val crossedSlop = pastTouchSlop || hypot(nextAccX, nextAccY) > touchSlop
+        return FullScreenGestureStep(
+            pastTouchSlop = crossedSlop,
+            accumulatedPanX = nextAccX,
+            accumulatedPanY = nextAccY,
+            shouldTransformAndConsume = crossedSlop
+        )
+    }
+
+    return FullScreenGestureStep(
+        pastTouchSlop = false,
+        accumulatedPanX = 0f,
+        accumulatedPanY = 0f,
+        shouldTransformAndConsume = false
+    )
 }
