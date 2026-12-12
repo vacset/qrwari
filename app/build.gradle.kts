@@ -6,7 +6,11 @@ plugins {
 
 android {
     namespace = "me.seta.vacset.qrwari"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "me.seta.vacset.qrwari"
@@ -47,8 +51,7 @@ kotlin {
 dependencies {
     // Compose BOM (main)
     implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.foundation)
-    implementation(libs.androidx.ui)
+    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
     testImplementation(libs.junit.junit)
     // Compose BOM also for androidTest and debug (so test/tooling artifacts get versions)
@@ -75,7 +78,7 @@ dependencies {
     implementation(libs.zxing)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.compose.material.icons)
+    implementation(libs.androidx.material.icons.extended)
 
     // Android tests
     androidTestImplementation(libs.androidx.junit)

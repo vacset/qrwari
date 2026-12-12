@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "qrwari_database"
                 )
                 // Wipes and rebuilds instead of migrating if no Migration object.
-                .fallbackToDestructiveMigration()
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
                 INSTANCE = instance
                 instance
