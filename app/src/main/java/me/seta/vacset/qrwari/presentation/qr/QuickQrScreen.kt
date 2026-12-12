@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import me.seta.vacset.qrwari.domain.promptpay.PromptPayBuilder
 import me.seta.vacset.qrwari.util.QrUtil
@@ -28,6 +29,7 @@ fun QuickQrScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val parsedAmount = remember(amountTHB) { amountTHB.toBigDecimalOrNull()?.setScale(2) }
 
     var showRemarkDialog by remember { mutableStateOf(false) }
@@ -145,7 +147,7 @@ fun QuickQrScreen(
                         
                         val sanitizedBaseName = titleForSharing.filter { it.isLetter() || it.isDigit() }.lowercase()
                         val finalBaseName = sanitizedBaseName.ifBlank { "shared_qr" }
-                        val finalFileName = context.getString(R.string.qrwari_png, finalBaseName)
+                        val finalFileName = resources.getString(R.string.qrwari_png, finalBaseName)
 
                         ShareUtil.shareBitmap(
                             context = context,
